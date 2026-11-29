@@ -225,3 +225,6 @@ __marimo__/
 
 # Local secrets
 secrets/
+
+# Application logs
+logs/

@@ -1,0 +1,12 @@
+{{PMS_LOG_PATH}} {
+    monthly
+    rotate -1
+    compress
+    delaycompress
+    dateext
+    dateformat -%Y-%m-%d
+    missingok
+    notifempty
+    su {{PMS_USER}} {{PMS_GROUP}}
+    create 0640 {{PMS_USER}} {{PMS_GROUP}}
+}

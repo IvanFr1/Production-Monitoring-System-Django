@@ -228,3 +228,5 @@ secrets/
 
 # Application logs
 logs/
+
+/deploy/logrotate.conf

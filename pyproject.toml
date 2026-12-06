@@ -9,3 +9,8 @@ dependencies = [
     "python-dotenv>=1.2.4",
     "structlog>=26.1.0",
 ]
+
+[dependency-groups]
+dev = [
+    "coverage>=7.18.0",
+]

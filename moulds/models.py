@@ -1,6 +1,7 @@
 from django.db import models, transaction
 from functools import partial
 import structlog
+from structlog.contextvars import get_contextvars
 
 logger = structlog.get_logger(__name__)
 
@@ -257,6 +258,15 @@ class Mould(models.Model):
                 if difference and (
                         update_fields is None or "initial_closures" in update_fields
                 ):
+                    context = get_contextvars()
+                    if "user_id" in context:
+                        actor = {
+                            "user_id": context["user_id"],
+                            "username": context["username"],
+                        }
+                    else:
+                        actor = {"actor_type": "system"}
+
                     transaction.on_commit(
                         partial(
                             logger.info,
@@ -267,6 +277,7 @@ class Mould(models.Model):
                             delta=difference,
                             old_total_closures=old_mould.total_closures,
                             new_total_closures=self.total_closures,
+                            **actor,
                         )
                     )
 

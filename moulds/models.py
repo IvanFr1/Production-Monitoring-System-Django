@@ -1,4 +1,8 @@
 from django.db import models, transaction
+from functools import partial
+import structlog
+
+logger = structlog.get_logger(__name__)
 
 # Create your models here.
 
@@ -228,13 +232,11 @@ class Mould(models.Model):
                 name="mould_total_closures_gte_initial",
             ),
         ]
-        
-         
+
     def save(self, *args, **kwargs):
         with transaction.atomic():
             if self._state.adding:
                 self.total_closures = self.initial_closures
-
             else:
                 old_mould = (
                     type(self).objects
@@ -242,22 +244,31 @@ class Mould(models.Model):
                     .get(pk=self.pk)
                 )
 
-                difference = (
-                    self.initial_closures
-                    - old_mould.initial_closures
-                )
+                difference = self.initial_closures - old_mould.initial_closures
+                self.total_closures = old_mould.total_closures + difference
 
-                self.total_closures = (
-                    old_mould.total_closures + difference
-                )
-
-                if kwargs.get("update_fields") is not None:
-                    update_fields = set(kwargs["update_fields"])
-
+                update_fields = kwargs.get("update_fields")
+                if update_fields is not None:
+                    update_fields = set(update_fields)
                     if "initial_closures" in update_fields:
                         update_fields.add("total_closures")
-
                     kwargs["update_fields"] = update_fields
+
+                if difference and (
+                        update_fields is None or "initial_closures" in update_fields
+                ):
+                    transaction.on_commit(
+                        partial(
+                            logger.info,
+                            "mould_counter_corrected",
+                            mould_number=self.number,
+                            old_initial_closures=old_mould.initial_closures,
+                            new_initial_closures=self.initial_closures,
+                            delta=difference,
+                            old_total_closures=old_mould.total_closures,
+                            new_total_closures=self.total_closures,
+                        )
+                    )
 
             super().save(*args, **kwargs)
 

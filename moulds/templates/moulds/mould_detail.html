@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ mould.number }} · {{ mould.name }}</title>
+</head>
+<body>
+<main>
+    <a href="{% url 'moulds:list' %}">← Парк пресс-форм</a>
+
+    <h1>{{ mould.number }} · {{ mould.name }}</h1>
+
+    <section>
+        <h2>Текущие показатели</h2>
+        <dl>
+            <dt>Состояние</dt>
+            <dd>{{ mould.get_condition_display }}</dd>
+
+            <dt>Активные гнёзда</dt>
+            <dd>
+                {% if mould.cavities_active == None %}
+                    Нет данных
+                {% else %}
+                    {{ mould.cavities_active }} из {{ mould.cavities_total }}
+                {% endif %}
+            </dd>
+
+            <dt>Номинальное время цикла, с</dt>
+            <dd>{{ mould.nominal_cycle_time|default_if_none:"Нет данных" }}</dd>
+
+            <dt>Общий счётчик смыканий</dt>
+            <dd>{{ mould.total_closures }}</dd>
+        </dl>
+    </section>
+
+    <section>
+        <h2>Паспорт пресс-формы</h2>
+        <dl>
+            <dt>Владелец</dt>
+            <dd>{{ mould.owner|default:"Не указан" }}</dd>
+
+            <dt>Производитель</dt>
+            <dd>{{ mould.maker|default:"Не указан" }}</dd>
+
+            <dt>Год выпуска</dt>
+            <dd>{{ mould.manufacture_year|default_if_none:"Нет данных" }}</dd>
+
+            <dt>Габариты (Д × Ш × В), мм</dt>
+            <dd>
+                {{ mould.overall_length|default_if_none:"—" }} ×
+                {{ mould.overall_width|default_if_none:"—" }} ×
+                {{ mould.height|default_if_none:"—" }}
+            </dd>
+
+            <dt>Масса, кг</dt>
+            <dd>{{ mould.total_weight|default_if_none:"Нет данных" }}</dd>
+        </dl>
+
+        {% if mould.comments %}
+            <h3>Примечания</h3>
+            <p>{{ mould.comments }}</p>
+        {% endif %}
+    </section>
+</main>
+</body>
+</html>

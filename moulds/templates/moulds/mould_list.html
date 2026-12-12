@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Парк пресс-форм</title>
+    <style>
+        body { margin: 0; background: #101222; color: #eef0ff; font: 16px system-ui, sans-serif; }
+        main { max-width: 1180px; margin: auto; padding: 32px 20px; }
+        h1, h2, p { margin-top: 0; }
+        a { color: inherit; }
+        a:focus-visible, input:focus-visible, button:focus-visible { outline: 3px solid #b19aff; outline-offset: 3px; }
+        .panel, .card { background: #191c32; border: 1px solid #343953; border-radius: 16px; padding: 20px; }
+        .total { font-size: 2.8rem; font-weight: 700; }
+        .overview { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); gap: 16px; margin-bottom: 30px; }
+        .owner { display: block; padding: 8px 0; text-decoration: none; }
+        .owner:hover, .owner[aria-current="true"] { color: #c8b7ff; }
+        .owner-label { display: flex; justify-content: space-between; gap: 12px; }
+        meter { display: block; width: 100%; height: 14px; }
+        meter::-webkit-meter-optimum-value { background: #a78bfa; }
+        meter::-moz-meter-bar { background: #a78bfa; }
+        form { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 18px; }
+        input, button { font: inherit; padding: 8px 12px; border-radius: 8px; }
+        input { background: #191c32; color: inherit; border: 1px solid #525879; }
+        button { background: #c8b7ff; color: #19132b; border: 0; cursor: pointer; }
+        .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 16px; }
+        .card { box-sizing: border-box; min-height: 240px; aspect-ratio: 1; text-decoration: none; overflow-wrap: anywhere; }
+        .card:hover { border-color: #b19aff; }
+        .card h3 { margin: 0 0 4px; font-size: 1.35rem; }
+        .card p { margin-bottom: 12px; }
+        .muted { color: #bdc3dc; }
+        .warning { color: #ffce75; }
+        @media (max-width: 640px) { .overview { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+<main>
+    <h1>Парк пресс-форм</h1>
+
+    <div class="overview">
+        <section class="panel">
+            <h2>Всего пресс-форм</h2>
+            <div class="total">{{ total }}</div>
+        </section>
+
+        <section class="panel">
+            <h2>По владельцам</h2>
+            {% for owner in owners %}
+                <a class="owner" href="?{{ owner.url_query }}"
+                   {% if selected_owner == owner.owner_label %}aria-current="true"{% endif %}>
+                    <span class="owner-label">
+                        <span>{{ owner.owner_label|default:"Владелец не указан" }}</span>
+                        <span>{{ owner.count }} · {{ owner.percentage }}%</span>
+                    </span>
+                    <meter min="0" max="{{ total }}" value="{{ owner.count }}"
+                           aria-label="{{ owner.owner_label|default:'Владелец не указан' }}"></meter>
+                </a>
+            {% empty %}
+                <p>Пресс-форм пока нет.</p>
+            {% endfor %}
+        </section>
+    </div>
+
+    <h2>Каталог пресс-форм</h2>
+    <form method="get">
+        {% if selected_owner != None %}
+            <input type="hidden" name="owner" value="{{ selected_owner }}">
+        {% endif %}
+        <label for="q">Номер или название</label>
+        <input id="q" name="q" type="search" value="{{ search }}">
+        <button type="submit">Найти</button>
+        {% if selected_owner != None or search %}
+            <a href="{% url 'moulds:list' %}">Сбросить фильтры</a>
+        {% endif %}
+    </form>
+
+    <div class="cards">
+        {% for mould in moulds %}
+            <a class="card" href="{% url 'moulds:detail' mould.pk %}">
+                <h3>Номер: {{ mould.number }}</h3>
+                <h3>Название: {{ mould.name }}</h3>
+                <p class="muted">Собственник: {{ mould.owner_label|default:"Владелец не указан" }}</p>
+                <p>Состояние: {{ mould.get_condition_display }}</p>
+                <p>Год выпуска: {{ mould.manufacture_year }}</p>
+                <p {% if mould.closed_cavities > 0 %}class="warning"{% endif %}>
+                    Гнёзда:
+                    {% if mould.cavities_active == None %}
+                        нет данных
+                    {% else %}
+                        {{ mould.cavities_active }} из {{ mould.cavities_total }}
+                        {% if mould.closed_cavities > 0 %}· отключено {{ mould.closed_cavities }}{% endif %}
+                    {% endif %}
+                </p>
+                <p>Кол-во смыканий: <strong>{{ mould.total_closures }}</strong></p>
+            </a>
+        {% empty %}
+            <p>По выбранным условиям пресс-формы не найдены.</p>
+        {% endfor %}
+    </div>
+</main>
+</body>
+</html>
